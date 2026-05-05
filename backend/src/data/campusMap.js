@@ -142,7 +142,9 @@ function normalizeBuildingName(name) {
     'library east': 'Library East',
     'library west': 'Library West',
     'student commons': 'Student Commons',
-    'parking lot b': 'Parking Lot B'
+    'parking lot b': 'Parking Lot B',
+    'computer sciences building': 'Tech Center',
+    'computer sciences': 'Tech Center'
   };
 
   return aliases[lower] || name;

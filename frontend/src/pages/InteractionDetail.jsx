@@ -2,6 +2,10 @@ import { useState, useEffect } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { api } from '../lib/api';
 
+// No client-side iCal needed — the backend serves /api/interactions/:id/calendar.ics
+
+/* ---- Trim down — all iCal generation is now backend-served ---- */
+
 export default function InteractionDetail() {
   const navigate = useNavigate();
   const location = useLocation();
@@ -9,6 +13,7 @@ export default function InteractionDetail() {
   const studentId = location.state?.studentId || localStorage.getItem('anchor_student_id');
   const [interaction, setInteraction] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [copied, setCopied] = useState(false);
 
   useEffect(() => {
     if (!interactionId) {
@@ -44,6 +49,33 @@ export default function InteractionDetail() {
 
   const placement = interaction.placement_data;
   const myWalk = placement?.walk_minutes_by_participant?.[studentId];
+
+  function handleAddToCalendar() {
+    // Open the backend-served .ics URL — works for both participants, shareable link
+    const url = api.getCalendarUrl(interactionId);
+    window.open(url, '_blank');
+  }
+
+  async function handleCopyLink() {
+    // Copy the shareable iCal link so both participants can use the same URL
+    const url = api.getCalendarUrl(interactionId);
+    try {
+      await navigator.clipboard.writeText(url);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2500);
+    } catch {
+      const ta = document.createElement('textarea');
+      ta.value = url;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      document.body.removeChild(ta);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2500);
+    }
+  }
 
   return (
     <div className="animate-in">
@@ -144,7 +176,112 @@ export default function InteractionDetail() {
         </div>
       )}
 
-      <div className="btn-group vertical" style={{ marginTop: '24px' }}>
+      {/* Calendar export strip */}
+      <div style={{
+        display: 'flex',
+        gap: '8px',
+        marginTop: '20px',
+        padding: '14px 16px',
+        background: 'rgba(94,196,182,0.06)',
+        border: '1px solid rgba(94,196,182,0.2)',
+        borderRadius: '14px',
+        alignItems: 'center'
+      }}>
+        <span style={{ fontSize: '1.2rem', flexShrink: 0 }}>📅</span>
+        <div style={{ flex: 1 }}>
+          <div style={{ fontSize: '0.78rem', fontWeight: 600, color: 'var(--accent)', textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: '2px' }}>Save to calendar</div>
+          <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>Works for Google, Apple, and Outlook</div>
+        </div>
+        <button
+          id="interaction-add-calendar"
+          onClick={handleAddToCalendar}
+          style={{
+            background: 'var(--accent)',
+            color: 'var(--text-inverse)',
+            border: 'none',
+            borderRadius: '9999px',
+            padding: '8px 16px',
+            fontSize: '0.82rem',
+            fontWeight: 600,
+            cursor: 'pointer',
+            fontFamily: 'var(--font)',
+            whiteSpace: 'nowrap',
+            transition: 'all 250ms ease'
+          }}
+          onMouseOver={e => e.currentTarget.style.background = 'var(--accent-hover)'}
+          onMouseOut={e => e.currentTarget.style.background = 'var(--accent)'}
+        >
+          + Add
+        </button>
+      </div>
+
+      {/* Copy shareable iCal link */}
+      <button
+        id="interaction-copy-link"
+        onClick={handleCopyLink}
+        style={{
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          gap: '8px',
+          width: '100%',
+          marginTop: '8px',
+          padding: '10px 16px',
+          background: copied ? 'rgba(109,213,140,0.1)' : 'transparent',
+          border: `1px solid ${copied ? 'rgba(109,213,140,0.4)' : 'rgba(255,255,255,0.07)'}`,
+          borderRadius: '9999px',
+          color: copied ? 'var(--health-stable)' : 'var(--text-muted)',
+          fontSize: '0.85rem',
+          fontWeight: 500,
+          cursor: 'pointer',
+          fontFamily: 'var(--font)',
+          transition: 'all 300ms ease'
+        }}
+      >
+        <span>{copied ? '✓' : '🔗'}</span>
+        <span>{copied ? 'Link copied!' : 'Copy calendar link to share'}</span>
+      </button>
+
+      {/* Open Chat */}
+      <div style={{
+        display: 'flex',
+        gap: '8px',
+        marginTop: '8px',
+        padding: '14px 16px',
+        background: 'rgba(232,168,72,0.06)',
+        border: '1px solid rgba(232,168,72,0.2)',
+        borderRadius: '14px',
+        alignItems: 'center'
+      }}>
+        <span style={{ fontSize: '1.2rem', flexShrink: 0 }}>💬</span>
+        <div style={{ flex: 1 }}>
+          <div style={{ fontSize: '0.78rem', fontWeight: 600, color: 'var(--amber)', textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: '2px' }}>Coordinate</div>
+          <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>Chat with your match — first name only</div>
+        </div>
+        <button
+          id="interaction-open-chat"
+          onClick={() => navigate('/chat', { state: { interactionId, studentId } })}
+          style={{
+            background: 'var(--amber)',
+            color: '#1a1200',
+            border: 'none',
+            borderRadius: '9999px',
+            padding: '8px 16px',
+            fontSize: '0.82rem',
+            fontWeight: 600,
+            cursor: 'pointer',
+            fontFamily: 'var(--font)',
+            whiteSpace: 'nowrap',
+            transition: 'all 250ms ease'
+          }}
+          onMouseOver={e => e.currentTarget.style.opacity = '0.85'}
+          onMouseOut={e => e.currentTarget.style.opacity = '1'}
+        >
+          Open →
+        </button>
+      </div>
+
+      <div className="btn-group vertical" style={{ marginTop: '16px' }}>
         <button
           id="interaction-start"
           className="btn btn-primary btn-block"

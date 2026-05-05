@@ -45,11 +45,13 @@ export async function composeMatch(targetStudent, candidateHook, candidatePeers)
     const wantGroup = prefs.format === 'small_group' && scored.length >= 2;
 
     const participants = wantGroup
-      ? [targetStudent.id, scored[0]?.peer.id, scored[1]?.peer.id].filter(Boolean)
+      ? [targetStudent.id, ...scored.slice(0, 3).map(s => s.peer.id)].filter(Boolean)
       : [targetStudent.id, bestPeer?.peer.id].filter(Boolean);
 
+    const matchType = participants.length === 2 ? 'pair' : (participants.length === 3 ? 'triad' : 'quad');
+
     return {
-      match_type: participants.length <= 2 ? 'pair' : 'triad',
+      match_type: matchType,
       participant_ids: participants,
       why_this_match: [
         `Both in ${bestPeer?.sharedCourses[0] || candidateHook.context} at the same time.`,

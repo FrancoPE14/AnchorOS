@@ -158,6 +158,7 @@ export default function NextAction() {
         clarificationPrompt={clarificationPrompt}
         onPickClass={handlePickDifferentClass}
         onRetry={handleRetry}
+        studentId={studentId}
       />
     );
   }
@@ -360,18 +361,40 @@ function NoAnchorFound({ onPickClass, onRetry }) {
   );
 }
 
-function MissingData({ missingFields, clarificationPrompt, onPickClass, onRetry }) {
+function MissingData({ missingFields, clarificationPrompt, onPickClass, onRetry, studentId }) {
+  const [selectedBuilding, setSelectedBuilding] = useState('');
+  const [saving, setSaving] = useState(false);
+
   // Map missing fields to user-facing actions
   const fieldActions = {
     class_selection: { label: 'Choose a class', action: onPickClass },
     class_time: { label: 'Add time preference', action: onPickClass },
-    location_zone: { label: 'Confirm location zone', action: onRetry },
+    location_zone: { label: 'Confirm location zone', action: null }, // Handled specially below
     schedule_days: { label: 'Add your schedule', action: onPickClass },
     format_preference: { label: 'Choose pair or small group', action: onPickClass }
   };
 
   const primaryMissing = missingFields[0];
-  const primaryAction = fieldActions[primaryMissing] || { label: 'Add missing detail', action: onPickClass };
+  const isLocationIssue = primaryMissing === 'location_zone';
+
+  async function handleLocationSubmit() {
+    if (!selectedBuilding) return;
+    setSaving(true);
+    try {
+      await api.updateSchedule(studentId, {
+        location_patterns: [selectedBuilding]
+      });
+      onRetry();
+    } catch (err) {
+      console.error(err);
+    }
+    setSaving(false);
+  }
+
+  const buildings = [
+    'Psych Hall', 'Econ Building', 'Science Hall', 'Tech Center',
+    'Liberal Arts', 'Fine Arts', 'Library East', 'Library West', 'Student Commons'
+  ];
 
   return (
     <div className="animate-in" style={{ textAlign: 'center', marginTop: '64px' }}>
@@ -380,20 +403,42 @@ function MissingData({ missingFields, clarificationPrompt, onPickClass, onRetry 
       <p style={{ color: 'var(--text-muted)', maxWidth: '300px', margin: '0 auto 24px' }}>
         {clarificationPrompt || 'Add one more detail so we can find a useful match.'}
       </p>
-      <div className="btn-group vertical" style={{ maxWidth: '320px', margin: '0 auto' }}>
-        <button id="missing-primary" className="btn btn-primary btn-block" onClick={primaryAction.action}>
-          {primaryAction.label}
-        </button>
-        {missingFields.length > 1 && missingFields.slice(1).map(field => {
-          const action = fieldActions[field];
-          if (!action) return null;
-          return (
-            <button key={field} className="btn btn-secondary btn-block" onClick={action.action}>
-              {action.label}
-            </button>
-          );
-        })}
-      </div>
+
+      {isLocationIssue ? (
+        <div style={{ maxWidth: '320px', margin: '0 auto' }}>
+          <select 
+            className="form-input" 
+            style={{ marginBottom: '16px' }}
+            value={selectedBuilding}
+            onChange={(e) => setSelectedBuilding(e.target.value)}
+          >
+            <option value="">Select your current building...</option>
+            {buildings.map(b => <option key={b} value={b}>{b}</option>)}
+          </select>
+          <button 
+            className="btn btn-primary btn-block" 
+            onClick={handleLocationSubmit}
+            disabled={!selectedBuilding || saving}
+          >
+            {saving ? 'Saving...' : 'Confirm location'}
+          </button>
+        </div>
+      ) : (
+        <div className="btn-group vertical" style={{ maxWidth: '320px', margin: '0 auto' }}>
+          <button id="missing-primary" className="btn btn-primary btn-block" onClick={fieldActions[primaryMissing]?.action || onPickClass}>
+            {fieldActions[primaryMissing]?.label || 'Add missing detail'}
+          </button>
+          {missingFields.length > 1 && missingFields.slice(1).map(field => {
+            const action = fieldActions[field];
+            if (!action) return null;
+            return (
+              <button key={field} className="btn btn-secondary btn-block" onClick={action.action}>
+                {action.label}
+              </button>
+            );
+          })}
+        </div>
+      )}
     </div>
   );
 }

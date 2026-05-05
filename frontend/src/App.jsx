@@ -11,6 +11,7 @@ import AnchorsTab from './pages/AnchorsTab';
 import ThisWeek from './pages/ThisWeek';
 import Support from './pages/Support';
 import Dashboard from './pages/Dashboard';
+import Chat from './pages/Chat';
 
 export default function App() {
   return (
@@ -27,6 +28,7 @@ export default function App() {
           <Route path="/anchors" element={<AnchorsTab />} />
           <Route path="/week" element={<ThisWeek />} />
           <Route path="/support" element={<Support />} />
+          <Route path="/chat" element={<Chat />} />
         </Route>
         <Route path="/dashboard" element={<Dashboard />} />
       </Routes>

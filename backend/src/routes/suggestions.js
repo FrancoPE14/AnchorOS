@@ -247,10 +247,16 @@ router.post('/:id/accept', (req, res, next) => {
     );
 
     const interaction = db.prepare('SELECT * FROM interactions WHERE id = ?').get(interactionId);
+
+    // Auto-create a chat room so both participants can coordinate immediately
+    const chatRoomId = `chat-${interactionId}`;
+    db.prepare('INSERT OR IGNORE INTO chat_rooms (id, interaction_id) VALUES (?, ?)').run(chatRoomId, interactionId);
+
     res.json({
       ...interaction,
       participants: JSON.parse(interaction.participants || '[]'),
-      placement_data: placement
+      placement_data: placement,
+      chat_room_id: chatRoomId
     });
   } catch (err) {
     next(err);

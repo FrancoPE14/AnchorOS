@@ -1,8 +1,14 @@
 import { Router } from 'express';
 import { randomUUID } from 'crypto';
+import multer from 'multer';
+import { PDFParse as pdfParse } from 'pdf-parse';
 import { getDb } from '../db/connection.js';
 import { assessAnchorRisk } from '../ai/riskModel.js';
 import { findRoutineHooks } from '../ai/hookEngine.js';
+import { extractScheduleFromText } from '../ai/scheduleExtractor.js';
+
+const upload = multer({ storage: multer.memoryStorage() });
+
 
 const router = Router();
 
@@ -27,11 +33,16 @@ router.post('/onboard', async (req, res, next) => {
     const {
       name,
       email,
+      university,
       cohort_type = 'new',
-      anchor_preference = 'study_anchor',
+      anchor_preference = {},
+      anchor_preference_custom = [],
       preferred_times = [],
       format_preference = 'pair',
-      comfort_filters = {}
+      comfort_filters = {},
+      comfort_filters_custom = [],
+      interests = [],
+      interests_custom = []
     } = req.body;
 
     if (!name) {
@@ -45,15 +56,19 @@ router.post('/onboard', async (req, res, next) => {
       format: format_preference,
       duration: '10-15',
       type: anchor_preference,
-      preferred_times
+      custom_type: anchor_preference_custom,
+      preferred_times,
+      interests,
+      custom_interests: interests_custom,
+      custom_comforts: comfort_filters_custom
     };
 
     db.prepare(`
-      INSERT INTO students (id, name, email, cohort_type, transfer_status, first_term_status, commuter_flag,
+      INSERT INTO students (id, name, email, university, cohort_type, transfer_status, first_term_status, commuter_flag,
         comfort_preferences, interaction_preferences, onboarded_at)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, datetime('now'))
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, datetime('now'))
     `).run(
-      id, name, email || null, cohort_type,
+      id, name, email || null, university || null, cohort_type,
       cohort_type === 'transfer' ? 1 : 0,
       1,
       comfort_filters.commuter_friendly ? 1 : 0,
@@ -159,5 +174,58 @@ function parseStudentJson(student) {
     support_flags: JSON.parse(student.support_flags || '[]')
   };
 }
+
+// Upload and parse schedule PDF
+router.post('/parse-schedule', upload.single('schedule'), async (req, res, next) => {
+  try {
+    if (!req.file) {
+      return res.status(400).json({ error: 'No schedule file uploaded' });
+    }
+
+    const { university } = req.body;
+
+    // Extract raw text from PDF
+    const pdfData = await pdfParse(req.file.buffer);
+    const rawText = pdfData.text;
+
+    // Use AI to extract structured courses
+    const courses = await extractScheduleFromText(rawText, university);
+
+    res.json({ courses });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// Upload and parse schedule from manual text prompt or iCal link
+router.post('/parse-schedule-text', async (req, res, next) => {
+  try {
+    let { text, university } = req.body;
+    if (!text || typeof text !== 'string') {
+      return res.status(400).json({ error: 'No schedule text provided' });
+    }
+
+    text = text.trim();
+
+    // Check if the text is a URL (http, https, webcal)
+    if (text.match(/^(https?|webcal):\/\/[^\s]+$/i)) {
+      const fetchUrl = text.replace(/^webcal/i, 'https');
+      try {
+        const response = await fetch(fetchUrl);
+        if (!response.ok) throw new Error(`Failed to fetch calendar: ${response.statusText}`);
+        text = await response.text();
+      } catch (err) {
+        return res.status(400).json({ error: 'Could not fetch calendar from the provided link.' });
+      }
+    }
+
+    // Use AI to extract structured courses
+    const courses = await extractScheduleFromText(text, university);
+
+    res.json({ courses });
+  } catch (err) {
+    next(err);
+  }
+});
 
 export default router;

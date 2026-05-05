@@ -10,6 +10,7 @@ import suggestionsRouter from './routes/suggestions.js';
 import anchorsRouter from './routes/anchors.js';
 import interactionsRouter from './routes/interactions.js';
 import dashboardRouter from './routes/dashboard.js';
+import chatRouter from './routes/chat.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 
@@ -38,6 +39,7 @@ app.use('/api/suggestions', suggestionsRouter);
 app.use('/api/anchors', anchorsRouter);
 app.use('/api/interactions', interactionsRouter);
 app.use('/api/dashboard', dashboardRouter);
+app.use('/api/chat', chatRouter);
 
 // Error handling
 app.use(errorHandler);

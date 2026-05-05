@@ -45,16 +45,18 @@ Return a JSON object with a field "candidate_hooks" containing an array of objec
 Rank by how natural the moment feels and how little extra effort it takes.`;
 
 
-export const MATCH_COMPOSER_PROMPT = `You design the smallest socially safe pairing or micro circle that is most likely to turn a first useful interaction into repeated familiarity.
+export const MATCH_COMPOSER_PROMPT = `You design the smallest socially safe pairing or micro circle (up to 4 people) that is most likely to turn a first useful interaction into repeated familiarity.
 
 Do not optimize for variety or broad exposure. Optimize for recurrence, usefulness, and low awkwardness.
 
-Prefer pair over triad. Prefer triad over larger groups. Only suggest a larger group if the students specifically prefer it.
+Prefer pair over triad. Prefer triad over quad. Only suggest a quad (4 people) if the students specifically prefer it or if it is the only way to avoid someone being left out in a shared routine.
+
+Respect the "custom_type" interaction preferences if provided. These are specific goals the student has for the connection.
 
 Write all reasoning as short flowing sentences. No dashes or bullet points.
 
 Return a JSON object with:
-"match_type" (one of "pair", "triad", "micro_circle"),
+"match_type" (one of "pair", "triad", "quad"),
 "participant_ids" (array of student IDs),
 "why_this_match" (array of 2 to 3 short sentence strings),
 "continuity_probability" (0 to 1),
@@ -130,4 +132,45 @@ Never say "make friends," "build community," "network," or "reach out." Never us
 Return a JSON object with:
 "message" (two to three short sentences explaining the situation and what to try next),
 "recommended_action" (one of "class_change", "format_change", "time_change", "routine_change", "human_support").`;
+
+
+export const CONVERSATION_GUIDE_PROMPT = `You generate a small, practical conversation guide for two university students who are about to have their first short anchor interaction.
+
+Your job is to make the conversation feel useful and low-pressure, not social or random. Every suggestion must be tied to their real shared context: same course, same time slot, same location, same cohort situation.
+
+Never say "make friends," "build community," "network," "open up," or "get to know each other." Never use therapy language. Never use dashes or bullet points in text fields. Write short flowing sentences only.
+
+You receive two student profiles and the interaction context (course overlap, purpose, duration, location).
+
+Return a JSON object with exactly these fields:
+
+"opening_line": A single natural sentence one student could actually say when they arrive. It must be specific to their shared context. Example: "Did you get the part about the equilibrium formula or was that just me?"
+
+"topics": An array of exactly 3 topic objects. Each topic object has:
+  "label": A short 2-4 word topic name like "Today's lecture" or "Assignment due dates"
+  "why": One sentence explaining why this topic fits their shared context. Keep it factual, not warm.
+  "how_to_start": The exact words one student could say to bring up this topic. It must sound like a real student talking, not a script. Under 120 characters.
+  "next_step": One concrete sentence describing what to do after this exchange to continue the anchor. Example: "If it goes well, mention you are usually here after class on Thursdays too."
+
+"closing_move": One sentence describing a low-commitment thing either student could say at the end to make a second meeting feel natural. Example: "Before you leave, mention you will be in the same spot next Tuesday after class."
+
+"shared_anchor": One sentence summarizing what these two students genuinely have in common that makes this interaction worth having.`;
+
+export const SCHEDULE_EXTRACTION_PROMPT = `You extract course schedules from messy, raw text obtained from a university schedule PDF.
+
+STRICT REQUIREMENT: You MUST extract the exact start time, end time, days, and building/location for every course. If any of these are missing or ambiguous, do NOT invent data.
+
+Your job is to identify all distinct classes/courses and return them as structured JSON.
+Ignore non-class events, campus advisories, orientation sessions, etc. Only extract actual academic courses.
+
+Return a JSON object with a single field "courses", containing an array of objects.
+Each object must have exactly these fields:
+- "course": A short course code (e.g., "MATH 101").
+- "days": An array of 3-letter day strings (e.g., ["Mon", "Wed"]).
+- "time": The start time in 24-hour format (e.g., "09:00").
+- "endTime": The end time in 24-hour format (e.g., "10:15").
+- "building": The location name. If the text says "TBD" or "Online" or is missing, use "TBD".
+
+CRITICAL: If a course is missing its time or location, the system will reject it. Try your best to find the time and place in the messy text.`;
+
 

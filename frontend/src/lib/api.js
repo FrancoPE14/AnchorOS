@@ -3,11 +3,16 @@ const API_BASE = 'http://localhost:3001/api';
 async function request(path, options = {}) {
   const url = `${API_BASE}${path}`;
   const config = {
-    headers: { 'Content-Type': 'application/json' },
+    headers: { ...options.headers },
     ...options,
   };
 
-  if (config.body && typeof config.body === 'object') {
+  // Default to application/json if not using FormData
+  if (!(config.body instanceof FormData)) {
+    config.headers['Content-Type'] = 'application/json';
+  }
+
+  if (config.body && typeof config.body === 'object' && !(config.body instanceof FormData)) {
     config.body = JSON.stringify(config.body);
   }
 
@@ -28,6 +33,8 @@ export const api = {
   onboard: (data) => request('/students/onboard', { method: 'POST', body: data }),
   updateSchedule: (id, data) => request(`/students/${id}/schedule`, { method: 'PUT', body: data }),
   getReadiness: (id) => request(`/students/${id}/readiness`),
+  uploadSchedule: (formData) => request('/students/parse-schedule', { method: 'POST', body: formData }),
+  uploadScheduleText: (text, university) => request('/students/parse-schedule-text', { method: 'POST', body: { text, university } }),
 
   // Suggestions
   generateSuggestion: (studentId) => request('/suggestions/generate', { method: 'POST', body: { student_id: studentId } }),
@@ -50,4 +57,15 @@ export const api = {
 
   // Dashboard
   getDashboard: () => request('/dashboard/overview'),
+
+  // Calendar — returns a URL string (not a fetch), to be opened or shared
+  getCalendarUrl: (interactionId) => `${API_BASE}/interactions/${interactionId}/calendar.ics`,
+
+  // Chat
+  getChatMessages: (interactionId, studentId) =>
+    request(`/chat/${interactionId}/messages?student_id=${encodeURIComponent(studentId)}`),
+  sendChatMessage: (interactionId, studentId, body) =>
+    request(`/chat/${interactionId}/messages`, { method: 'POST', body: { student_id: studentId, body } }),
+  getChatGuide: (interactionId, studentId) =>
+    request(`/chat/${interactionId}/guide?student_id=${encodeURIComponent(studentId)}`),
 };

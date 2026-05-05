@@ -4,6 +4,7 @@ CREATE TABLE IF NOT EXISTS students (
   id TEXT PRIMARY KEY,
   name TEXT NOT NULL,
   email TEXT,
+  university TEXT,
   cohort_type TEXT NOT NULL DEFAULT 'new',          -- new, transfer, returning
   transfer_status INTEGER DEFAULT 0,
   first_term_status INTEGER DEFAULT 1,
@@ -104,4 +105,23 @@ CREATE TABLE IF NOT EXISTS anchor_health_log (
   reason TEXT,
   logged_at TEXT DEFAULT (datetime('now')),
   FOREIGN KEY (anchor_id) REFERENCES anchors(id)
+);
+
+-- Chat rooms: one per interaction, auto-created when a suggestion is accepted
+CREATE TABLE IF NOT EXISTS chat_rooms (
+  id TEXT PRIMARY KEY,
+  interaction_id TEXT NOT NULL UNIQUE,
+  created_at TEXT DEFAULT (datetime('now')),
+  FOREIGN KEY (interaction_id) REFERENCES interactions(id)
+);
+
+-- Chat messages: sender stored by ID internally; API only exposes first name + cohort type
+CREATE TABLE IF NOT EXISTS chat_messages (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  room_id TEXT NOT NULL,
+  sender_id TEXT NOT NULL,
+  body TEXT NOT NULL,
+  sent_at TEXT DEFAULT (datetime('now')),
+  FOREIGN KEY (room_id) REFERENCES chat_rooms(id),
+  FOREIGN KEY (sender_id) REFERENCES students(id)
 );

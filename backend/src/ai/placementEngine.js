@@ -37,7 +37,7 @@ export async function computePlacement(participants, routineHook, gapMinutes) {
     let classBuilding = matchedClass?.building || null;
     if (!classBuilding) {
       const knownBuildings = ['Psych Hall', 'Econ Building', 'Science Hall', 'Tech Center',
-        'Liberal Arts', 'Fine Arts', 'Library East', 'Library West', 'Student Commons'];
+        'Liberal Arts', 'Fine Arts', 'Library East', 'Library West', 'Student Commons', 'Computer Sciences'];
       for (const b of knownBuildings) {
         if (hookContext.toLowerCase().includes(b.toLowerCase())) {
           classBuilding = b;
@@ -50,12 +50,20 @@ export async function computePlacement(participants, routineHook, gapMinutes) {
     if (!classBuilding && routineHook.location) {
       const loc = routineHook.location;
       const knownBuildings = ['Psych Hall', 'Econ Building', 'Science Hall', 'Tech Center',
-        'Liberal Arts', 'Fine Arts', 'Library East', 'Library West', 'Student Commons'];
+        'Liberal Arts', 'Fine Arts', 'Library East', 'Library West', 'Student Commons', 'Computer Sciences'];
       for (const b of knownBuildings) {
         if (loc.toLowerCase().includes(b.toLowerCase())) {
           classBuilding = b;
           break;
         }
+      }
+    }
+
+    // 5. Fall back to student's confirmed location zone (location_patterns)
+    if (!classBuilding) {
+      const zones = JSON.parse(p.location_patterns || '[]');
+      if (zones.length > 0) {
+        classBuilding = zones[0];
       }
     }
 
